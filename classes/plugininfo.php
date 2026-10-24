@@ -30,6 +30,7 @@ use editor_tiny\plugin;
 use editor_tiny\plugin_with_buttons;
 use editor_tiny\plugin_with_configuration;
 use editor_tiny\plugin_with_menuitems;
+use local_sheetmusic\local\display;
 use local_sheetmusic\local\formats;
 
 /**
@@ -107,9 +108,15 @@ class plugininfo extends plugin implements
         array $fpoptions,
         ?editor $editor = null
     ): array {
+        // The site's display defaults, so the dialogue can say what "site default" means and the
+        // preview can start at the size readers will see; and whether a score's own play choice
+        // counts, so the dialogue does not offer one the filter would ignore.
         return [
             'contextid' => $context->id,
+            'defaultscale' => display::scale(),
             'filteractive' => self::is_filter_active($context),
+            'playbackdefault' => display::playback_enabled(),
+            'playbackoverridable' => display::playback_overridable(),
             'storableformats' => formats::STORABLE,
         ];
     }

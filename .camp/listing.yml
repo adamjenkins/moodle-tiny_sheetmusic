@@ -7,7 +7,8 @@ description: |
   Adds a toolbar button and Insert menu item that open a score editor with
   point-and-click and keyboard note entry plus an ABC source tab with live
   preview. Scores can be imported from ABC, MusicXML and MIDI (with the MIDI
-  guess shown for correction) and exported as SVG, PNG, PDF or MIDI. Access is
+  guess shown for correction) and exported as SVG, PNG, PDF or MIDI. Each score
+  can set its own staff size and show or hide its play button. Access is
   controlled per context by the tiny/sheetmusic:use capability. Requires
   local_sheetmusic, and filter_sheetmusic to display the saved scores.
 labels:

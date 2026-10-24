@@ -3,6 +3,26 @@
 All notable changes to `tiny_sheetmusic` are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-10-24
+
+### Added
+
+- Dialogue controls for staff size and play button (template `editorbody`, regions `scale` and
+  `play`). The choices are written as `sheetmusic-scale-{s,m,l}`, `sheetmusic-play` and
+  `sheetmusic-noplay` after the format token (`markup.buildScoreHtml()`) and read back by
+  `markup.optionsOf()`. The play control appears only when `display::playback_overridable()`.
+- Plugin configuration `defaultscale`, `playbackdefault` and `playbackoverridable`.
+- The preview follows the staff-size choice through `local_sheetmusic/editor`'s `EVENT_DISPLAY`.
+
+### Fixed
+
+- The edit path rebuilt the `<pre>` with only the marker and format tokens, dropping every other
+  class. Unrecognised tokens are now carried over (RELATIONS.md §A3).
+
+### Changed
+
+- Dependency pin raised to `local_sheetmusic` 2026102400 (0.3.0).
+
 ## [0.1.2] - 2026-10-04
 
 ### Changed

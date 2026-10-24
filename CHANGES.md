@@ -3,12 +3,24 @@
 All notable changes to `tiny_sheetmusic` are documented here.
 The full history is in [`changelog.md`](changelog.md).
 
-## [0.1.2] - 2026-10-04
+## [0.2.0] - 2026-10-24
 
-- The plugin's maturity is now Beta (it was Alpha).
-- README: playback is available in the editor's preview and on saved scores (it comes from
-  local_sheetmusic); only MIDI-keyboard input and Braille output are still to come.
-- composer.json now requires `moodle/moodle` `^4.5 || ^5.0` rather than `>=4.5 <5.4`, so later
-  Moodle 5.x releases are no longer excluded.
-- Continuous integration now tests against the released Moodle 5.3 (`MOODLE_503_STABLE`) instead
-  of Moodle's development branch.
+### Added
+
+- **Staff size per score** (issue #2). The sheet music dialogue has a *Staff size* choice: the
+  site default, small, medium or large. Every score is now drawn at its staff size whatever its
+  length, so scores on the same page match, and the preview shows the size readers will see.
+- **Play button per score** (issue #1). A *Play button* choice shows or hides the play button on
+  this score, overriding the site default. It is offered only when the site lets authors override
+  the default (a `local_sheetmusic` setting).
+
+### Fixed
+
+- Editing a score no longer drops class tokens the editor does not recognise, so content written
+  by a newer version of the suite survives being edited by this one.
+
+### Changed
+
+- Requires `local_sheetmusic` 0.3.0. Upgrade the three sheet music plugins together.
+
+No database changes.

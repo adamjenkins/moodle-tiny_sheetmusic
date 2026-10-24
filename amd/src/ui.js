@@ -40,12 +40,16 @@
 import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
 import {alert as displayAlert, exception as displayException} from 'core/notification';
-import {getString} from 'core/str';
-import {EVENT_CANCEL, EVENT_SAVE, open as openEditor} from 'local_sheetmusic/editor';
+import {getString, getStrings} from 'core/str';
+import {EVENT_CANCEL, EVENT_DISPLAY, EVENT_SAVE, open as openEditor} from 'local_sheetmusic/editor';
 import SheetmusicModal from 'tiny_sheetmusic/modal';
 import {component} from 'tiny_sheetmusic/common';
-import {EDITABLE_FORMAT, buildScoreHtml, findScoreElement, readScoreElement} from 'tiny_sheetmusic/markup';
-import {getStorableFormats, isFilterActive} from 'tiny_sheetmusic/options';
+import {
+    EDITABLE_FORMAT, PLAY_CHOICES, SCALES, buildScoreHtml, findScoreElement, readScoreElement,
+} from 'tiny_sheetmusic/markup';
+import {
+    getDefaultScale, getStorableFormats, isFilterActive, isPlaybackDefault, isPlaybackOverridable,
+} from 'tiny_sheetmusic/options';
 
 /** @type {boolean} Whether a dialogue is already open, so a second click cannot open another. */
 let dialogueOpen = false;
@@ -127,10 +131,44 @@ const revealMidiLimits = (container, help) => {
 };
 
 /**
+ * The template context for the score's display choices.
+ *
+ * "Site default" is named with what the default is, because an author deciding whether to
+ * override it needs to know what they would be overriding.
+ *
+ * @param {TinyMCE} editor The editor instance.
+ * @param {object|null} existing The score being edited, or null.
+ * @returns {Promise<object>} {scales, playoverridable, plays}.
+ */
+const displayContext = async(editor, existing) => {
+    const site = SCALES.includes(getDefaultScale(editor)) ? getDefaultScale(editor) : 'm';
+    const [small, medium, large, show, hide, defaultShown, defaultHidden] = await getStrings([
+        {key: 'scalesmall', component: 'local_sheetmusic'},
+        {key: 'scalemedium', component: 'local_sheetmusic'},
+        {key: 'scalelarge', component: 'local_sheetmusic'},
+        {key: 'displayplayshow', component},
+        {key: 'displayplayhide', component},
+        {key: 'displayplaydefaultshown', component},
+        {key: 'displayplaydefaulthidden', component},
+    ]);
+    const names = {s: small, m: medium, l: large};
+    const scale = existing ? existing.scale : '';
+    const play = existing ? existing.play : '';
+    const scales = [{value: '', label: await getString('displayscaledefault', component, names[site])}]
+        .concat(SCALES.map((value) => ({value, label: names[value]})))
+        .map((option) => ({...option, selected: option.value === scale}));
+    const playLabels = {'': isPlaybackDefault(editor) ? defaultShown : defaultHidden, show, hide};
+    const plays = PLAY_CHOICES.map((value) => ({value, label: playLabels[value], selected: value === play}));
+    return {scales, playoverridable: isPlaybackOverridable(editor), plays};
+};
+
+/**
  * Put a score into the field, replacing the one being edited if there is one.
  *
  * @param {TinyMCE} editor The editor instance.
- * @param {object} score {source, format} as the surface resolved it.
+ * @param {object} score {source, format, scale, play, extra}: what the surface resolved, the
+ *                       author's display choices, and the tokens the score carried that this
+ *                       version does not understand (see markup.buildScoreHtml()).
  * @param {Element|null} target The score element being replaced, for the edit path.
  * @returns {void}
  */
@@ -164,6 +202,7 @@ export const insertScore = (editor, score, target) => {
 const displayDialogue = async(editor, strings, existing) => {
     const {html} = await Templates.renderForPromise('tiny_sheetmusic/editorbody', {
         filteractive: isFilterActive(editor),
+        ...await displayContext(editor, existing),
     });
 
     const modal = await SheetmusicModal.create({
@@ -176,7 +215,12 @@ const displayDialogue = async(editor, strings, existing) => {
     const root = modal.getRoot();
     const body = modal.getBody()[0];
     const container = body.querySelector('[data-region="editor"]');
+    const scaleSelect = body.querySelector('[data-region="scale"]');
+    const playSelect = body.querySelector('[data-region="play"]');
     revealMidiLimits(container, body.querySelector('[data-region="midihelp"]'));
+
+    // The staff size the preview is shown at: the score's own choice, or the site's.
+    const previewScale = () => (scaleSelect && scaleSelect.value) || getDefaultScale(editor);
 
     let alive = true;
     root.on(ModalEvents.destroyed, () => {
@@ -187,7 +231,14 @@ const displayDialogue = async(editor, strings, existing) => {
         container,
         source: existing ? existing.source : '',
         format: EDITABLE_FORMAT,
+        scale: previewScale(),
     });
+
+    if (scaleSelect) {
+        scaleSelect.addEventListener('change', () => {
+            container.dispatchEvent(new CustomEvent(EVENT_DISPLAY, {detail: {scale: previewScale()}}));
+        });
+    }
 
     root.on(ModalEvents.save, (event) => {
         if (!container.dispatchEvent(new CustomEvent(EVENT_SAVE, {cancelable: true}))) {
@@ -207,8 +258,20 @@ const displayDialogue = async(editor, strings, existing) => {
         return;
     }
 
+    // Without the play select (overrides are off) an existing choice is kept as it was, so that
+    // turning overrides back on later finds it intact.
+    let play = existing ? existing.play : '';
+    if (playSelect) {
+        play = playSelect.value;
+    }
+
     editor.focus();
-    insertScore(editor, saved, existing ? existing.element : null);
+    insertScore(editor, {
+        ...saved,
+        scale: scaleSelect ? scaleSelect.value : '',
+        play,
+        extra: existing ? existing.extra : [],
+    }, existing ? existing.element : null);
 };
 
 /**

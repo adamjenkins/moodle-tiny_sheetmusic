@@ -20,8 +20,8 @@
     The body of the score dialogue.
 
     Everything author-facing that the shared editing surface does not own: the warning that
-    scores authored here will not be engraved, the limits of MIDI import, and the empty
-    element the surface is rendered into. The surface itself comes from local_sheetmusic and
+    scores authored here will not be engraved, the score's display choices (staff size and play
+    button), the limits of MIDI import, and the empty element the surface is rendered into. The surface itself comes from local_sheetmusic and
     appends exactly one child to that element (RELATIONS.md section B1).
 
     Classes required for JS:
@@ -29,14 +29,28 @@
 
     Data attributes required for JS:
     * data-region="editor" - the container handed to local_sheetmusic/editor.
+    * data-region="scale" - the staff-size select; its value is '' for the site default.
+    * data-region="play" - the play-button select, present only when authors may override.
     * data-region="midihelp" - see tiny_sheetmusic/midihelp.
 
     Context variables required for this template:
     * filteractive boolean - whether filter_sheetmusic will render scores in this context.
+    * scales array - {value, label, selected} for each staff-size option.
+    * playoverridable boolean - whether to offer the play-button choice at all.
+    * plays array - {value, label, selected} for each play-button option.
 
     Example context (json):
     {
-        "filteractive": false
+        "filteractive": false,
+        "scales": [
+            {"value": "", "label": "Site default (Medium)", "selected": true},
+            {"value": "l", "label": "Large", "selected": false}
+        ],
+        "playoverridable": true,
+        "plays": [
+            {"value": "", "label": "Site default (shown)", "selected": true},
+            {"value": "hide", "label": "Hide", "selected": false}
+        ]
     }
 }}
 <div class="tiny_sheetmusic-body">
@@ -45,6 +59,26 @@
             {{#str}}filterinactive, tiny_sheetmusic{{/str}}
         </div>
     {{/filteractive}}
+    <div class="tiny_sheetmusic-display d-flex flex-wrap mb-2" data-region="display">
+        <div class="me-3 mb-1">
+            <label class="me-1" for="{{uniqid}}-scale">{{#str}}displayscale, tiny_sheetmusic{{/str}}</label>
+            <select class="form-select d-inline-block w-auto" id="{{uniqid}}-scale" data-region="scale">
+                {{#scales}}
+                    <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                {{/scales}}
+            </select>
+        </div>
+        {{#playoverridable}}
+            <div class="mb-1">
+                <label class="me-1" for="{{uniqid}}-play">{{#str}}displayplay, tiny_sheetmusic{{/str}}</label>
+                <select class="form-select d-inline-block w-auto" id="{{uniqid}}-play" data-region="play">
+                    {{#plays}}
+                        <option value="{{value}}"{{#selected}} selected{{/selected}}>{{label}}</option>
+                    {{/plays}}
+                </select>
+            </div>
+        {{/playoverridable}}
+    </div>
     {{> tiny_sheetmusic/midihelp }}
     <div class="tiny_sheetmusic-editor" data-region="editor"></div>
 </div>

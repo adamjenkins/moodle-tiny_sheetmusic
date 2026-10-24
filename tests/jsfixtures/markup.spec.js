@@ -23,6 +23,7 @@ import {
     findScoreElement,
     formatOf,
     normaliseSource,
+    optionsOf,
     readScoreElement,
 } from 'tiny_sheetmusic/markup';
 
@@ -154,6 +155,48 @@ assert.strictEqual(
     buildScoreHtml(readScoreElement(holder.firstChild, STORABLE)),
     buildScoreHtml({source: awkward, format: 'abc'}),
     'and a second save produces identical bytes, so no spurious diff'
+);
+
+// --- Display options (section A3 tokens) and carrying unknown tokens through an edit -------
+
+assert.strictEqual(
+    buildScoreHtml({source: 'X:1\nK:C\nC|', format: 'abc', scale: 'l', play: 'hide'}),
+    '<pre class="sheetmusic sheetmusic-abc sheetmusic-scale-l sheetmusic-noplay">X:1\nK:C\nC|</pre>',
+    'options follow the format token'
+);
+assert.strictEqual(
+    buildScoreHtml({source: 'X:1\nK:C\nC|', format: 'abc', scale: '', play: 'show'}),
+    '<pre class="sheetmusic sheetmusic-abc sheetmusic-play">X:1\nK:C\nC|</pre>'
+);
+assert.strictEqual(
+    buildScoreHtml({source: 'X:1\nK:C\nC|', format: 'abc', scale: 'huge', play: 'maybe'}),
+    '<pre class="sheetmusic sheetmusic-abc">X:1\nK:C\nC|</pre>',
+    'an option this version does not offer writes nothing, which means the site default'
+);
+assert.strictEqual(
+    buildScoreHtml({source: 'X:1', format: 'abc', extra: ['sheetmusic-future', 'bad"token']}),
+    '<pre class="sheetmusic sheetmusic-abc sheetmusic-future">X:1</pre>',
+    'carried tokens are kept, but nothing that could break out of the attribute'
+);
+
+document.body.innerHTML = `<pre id="opts" class="sheetmusic sheetmusic-noplay sheetmusic-abc sheetmusic-future `
+    + `sheetmusic-scale-s sheetmusic-play mine">X:1</pre>`;
+const opts = document.getElementById('opts');
+assert.deepStrictEqual(
+    optionsOf(opts, STORABLE),
+    {scale: 's', play: 'hide', extra: ['sheetmusic-future', 'mine']},
+    'noplay wins over play, as in the filter, and unknown tokens are collected in order'
+);
+const reread = readScoreElement(opts, STORABLE);
+assert.strictEqual(
+    buildScoreHtml(reread),
+    '<pre class="sheetmusic sheetmusic-abc sheetmusic-scale-s sheetmusic-noplay sheetmusic-future mine">X:1</pre>',
+    'an edit keeps the options and the tokens it does not understand'
+);
+assert.strictEqual(
+    buildScoreHtml({...reread, scale: '', play: ''}),
+    '<pre class="sheetmusic sheetmusic-abc sheetmusic-future mine">X:1</pre>',
+    'choosing the site default again removes the option tokens'
 );
 
 // eslint-disable-next-line no-console

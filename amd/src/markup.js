@@ -54,6 +54,49 @@ export const SCORE_SELECTOR = `.${MARKER}`;
 /** @type {string} The only format this plugin writes, and the only one it can reopen, in v1. */
 export const EDITABLE_FORMAT = 'abc';
 
+/** @type {string[]} The staff sizes a score may ask for with a `sheetmusic-scale-*` token (section A3). */
+export const SCALES = ['s', 'm', 'l'];
+
+/** @type {string} Prefix of the token that sets one score's staff size. */
+export const SCALE_PREFIX = `${MARKER}-scale-`;
+
+/** @type {string} Token asking for one score's play button to be shown. */
+export const TOKEN_PLAY = `${MARKER}-play`;
+
+/** @type {string} Token asking for one score's play button to be hidden. */
+export const TOKEN_NOPLAY = `${MARKER}-noplay`;
+
+/** @type {string[]} Every play choice a score can carry: '' for the site default. */
+export const PLAY_CHOICES = ['', 'show', 'hide'];
+
+/**
+ * Split an element's class attribute into tokens.
+ *
+ * @param {Element} element Any element.
+ * @returns {string[]} The tokens, in order.
+ */
+const tokensOf = (element) => String(element.getAttribute('class') || '').split(/\s+/).filter(Boolean);
+
+/**
+ * The option tokens for a score's display choices, in the order they are written.
+ *
+ * @param {object} score {scale, play}: scale is s, m or l, play is show or hide; anything else
+ *                       (including absent) means the site default and writes no token.
+ * @returns {string[]} The tokens.
+ */
+const optionTokens = (score) => {
+    const tokens = [];
+    if (SCALES.includes(score.scale)) {
+        tokens.push(`${SCALE_PREFIX}${score.scale}`);
+    }
+    if (score.play === 'show') {
+        tokens.push(TOKEN_PLAY);
+    } else if (score.play === 'hide') {
+        tokens.push(TOKEN_NOPLAY);
+    }
+    return tokens;
+};
+
 /**
  * Escape a score source for storage as the text content of a `<pre>`.
  *
@@ -85,7 +128,13 @@ export const normaliseSource = (text) => String(text === null || text === undefi
 /**
  * Build the markup for one stored score.
  *
- * @param {object} score {source, format}.
+ * The class list is the marker, the format, then the display options, then whatever tokens the
+ * score was carrying that this version does not understand. Those are kept rather than dropped,
+ * because section A3 lets a newer plugin write tokens an older one must not lose on edit.
+ *
+ * @param {object} score {source, format, scale, play, extra}: scale and play as optionTokens()
+ *                       takes them, extra the tokens to carry over unchanged. Only source and
+ *                       format are required.
  * @returns {string} A section A1 conformant `<pre>` element, as HTML.
  * @throws {Error} If there is no source or no format, which is a programming error: an empty
  *                 score must be rejected before it reaches the contract, not stored as one.
@@ -96,7 +145,9 @@ export const buildScoreHtml = (score) => {
     if (source === '' || !/^[a-z][a-z0-9]*$/.test(format)) {
         throw new Error('tiny_sheetmusic: a stored score needs both a source and a format');
     }
-    return `<pre class="${MARKER} ${MARKER}-${format}">${escapeSource(source)}</pre>`;
+    const extra = ((score && score.extra) || []).filter((token) => /^[A-Za-z0-9_-]+$/.test(token));
+    const classes = [MARKER, `${MARKER}-${format}`, ...optionTokens(score), ...extra].join(' ');
+    return `<pre class="${classes}">${escapeSource(source)}</pre>`;
 };
 
 /**
@@ -110,7 +161,7 @@ export const formatOf = (element, known) => {
     if (!element || !element.getAttribute) {
         return null;
     }
-    const tokens = String(element.getAttribute('class') || '').split(/\s+/).filter(Boolean);
+    const tokens = tokensOf(element);
     if (!tokens.includes(MARKER)) {
         return null;
     }
@@ -124,6 +175,36 @@ export const formatOf = (element, known) => {
 };
 
 /**
+ * The display choices a stored score carries, and the tokens this version does not understand.
+ *
+ * @param {Element} element A score element.
+ * @param {string[]} known The format names that may appear as a stored source.
+ * @returns {object} {scale, play, extra}: scale s, m, l or '', play show, hide or '', and extra
+ *                   every other token apart from the marker and format tokens.
+ */
+export const optionsOf = (element, known) => {
+    const formats = (known && known.length) ? known : [EDITABLE_FORMAT];
+    const formatTokens = formats.map((format) => `${MARKER}-${format}`);
+    const options = {scale: '', play: '', extra: []};
+    tokensOf(element).forEach((token) => {
+        const scale = token.startsWith(SCALE_PREFIX) ? token.slice(SCALE_PREFIX.length) : null;
+        if (token === MARKER || formatTokens.includes(token)) {
+            return;
+        } else if (scale !== null && SCALES.includes(scale)) {
+            options.scale = options.scale || scale;
+        } else if (token === TOKEN_NOPLAY) {
+            options.play = 'hide';
+        } else if (token === TOKEN_PLAY) {
+            // The filter lets noplay win when a score carries both, and so does this.
+            options.play = options.play || 'show';
+        } else if (!options.extra.includes(token)) {
+            options.extra.push(token);
+        }
+    });
+    return options;
+};
+
+/**
  * Read a stored score back out of the editor's DOM.
  *
  * `textContent` is used rather than `innerHTML` because by this point the browser has already
@@ -133,7 +214,8 @@ export const formatOf = (element, known) => {
  *
  * @param {Element} element A candidate score element.
  * @param {string[]} known The format names that may appear as a stored source.
- * @returns {object|null} {element, source, format}, or null when this is not a score.
+ * @returns {object|null} {element, source, format, scale, play, extra} - see optionsOf() - or
+ *                        null when this is not a score.
  */
 export const readScoreElement = (element, known) => {
     const format = formatOf(element, known);
@@ -144,6 +226,7 @@ export const readScoreElement = (element, known) => {
         element,
         format,
         source: normaliseSource(element.textContent),
+        ...optionsOf(element, known),
     };
 };
 

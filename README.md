@@ -53,13 +53,17 @@ understands notation does.
   assume, and gives you grid, time signature, key and transposition controls to correct it
   before anything reaches your page.
 - **Export.** SVG, PNG, PDF and MIDI, from whatever is currently in the editor.
+- **Size and play button.** Choose a staff size for the score (small, medium or large, or the
+  site default) and whether it shows a play button. The play-button choice is offered when the
+  site lets authors override the default (a `local_sheetmusic` setting). The choices are stored
+  as extra class tokens on the `<pre>`, for example `sheetmusic-scale-l sheetmusic-noplay`.
 
 ## Status
 
 Beta. Authoring, editing, import and export work, as do point-and-click and keyboard note
 entry: the notes tab is the default, and the ABC source remains available on its own tab with a
 live preview. The preview and saved scores can be played back, with a speed control (playback comes
-from `local_sheetmusic`, and a site administrator can turn it off there). MIDI-keyboard input and
+from `local_sheetmusic`, which also holds the site defaults for staff size and play button). MIDI-keyboard input and
 Braille output are a later phase.
 
 ## Design documents

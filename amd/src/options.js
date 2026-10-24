@@ -28,7 +28,10 @@ import {getPluginOptionName} from 'editor_tiny/options';
 import {pluginName} from 'tiny_sheetmusic/common';
 
 const contextIdName = getPluginOptionName(pluginName, 'contextid');
+const defaultScaleName = getPluginOptionName(pluginName, 'defaultscale');
 const filterActiveName = getPluginOptionName(pluginName, 'filteractive');
+const playbackDefaultName = getPluginOptionName(pluginName, 'playbackdefault');
+const playbackOverridableName = getPluginOptionName(pluginName, 'playbackoverridable');
 const storableFormatsName = getPluginOptionName(pluginName, 'storableformats');
 
 /**
@@ -44,7 +47,22 @@ export const register = (editor) => {
         "default": 0,
     });
 
+    registerOption(defaultScaleName, {
+        processor: 'string',
+        "default": 'm',
+    });
+
     registerOption(filterActiveName, {
+        processor: 'boolean',
+        "default": true,
+    });
+
+    registerOption(playbackDefaultName, {
+        processor: 'boolean',
+        "default": true,
+    });
+
+    registerOption(playbackOverridableName, {
         processor: 'boolean',
         "default": true,
     });
@@ -78,3 +96,27 @@ export const isFilterActive = (editor) => editor.options.get(filterActiveName);
  * @returns {string[]}
  */
 export const getStorableFormats = (editor) => editor.options.get(storableFormatsName);
+
+/**
+ * The staff size scores are shown at on this site when they do not choose one.
+ *
+ * @param {TinyMCE} editor
+ * @returns {string} s, m or l.
+ */
+export const getDefaultScale = (editor) => editor.options.get(defaultScaleName);
+
+/**
+ * Whether scores show a play button on this site when they do not choose.
+ *
+ * @param {TinyMCE} editor
+ * @returns {boolean}
+ */
+export const isPlaybackDefault = (editor) => editor.options.get(playbackDefaultName);
+
+/**
+ * Whether a score's own play-button choice is honoured on this site.
+ *
+ * @param {TinyMCE} editor
+ * @returns {boolean}
+ */
+export const isPlaybackOverridable = (editor) => editor.options.get(playbackOverridableName);

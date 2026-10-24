@@ -30,6 +30,13 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['buttontitle'] = 'Sheet music';
+$string['displayplay'] = 'Play button';
+$string['displayplaydefaulthidden'] = 'Site default (hidden)';
+$string['displayplaydefaultshown'] = 'Site default (shown)';
+$string['displayplayhide'] = 'Hide';
+$string['displayplayshow'] = 'Show';
+$string['displayscale'] = 'Staff size';
+$string['displayscaledefault'] = 'Site default ({$a})';
 $string['filterinactive'] = 'The sheet music filter is not active here, so scores inserted in this context will be shown as plain notation text instead of engraved music.';
 $string['menuitem'] = 'Sheet music';
 $string['midihelpfix'] = 'What you will need to fix by hand';
