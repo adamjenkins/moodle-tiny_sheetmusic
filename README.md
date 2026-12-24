@@ -26,7 +26,7 @@ away there.
 ## Requirements
 
 - Moodle 4.5 or later.
-- `local_sheetmusic` 2026082100 or later. This is a hard dependency: the engine is where the
+- `local_sheetmusic` 0.3.0 (2026102400) or later. This is a hard dependency: the engine is where the
   notation code lives.
 - The TinyMCE editor. `editor_tiny` supports `FORMAT_HTML` only, so score authoring is available
   only in HTML-format fields.

@@ -222,11 +222,6 @@ const displayDialogue = async(editor, strings, existing) => {
     // The staff size the preview is shown at: the score's own choice, or the site's.
     const previewScale = () => (scaleSelect && scaleSelect.value) || getDefaultScale(editor);
 
-    let alive = true;
-    root.on(ModalEvents.destroyed, () => {
-        alive = false;
-    });
-
     const session = openEditor({
         container,
         source: existing ? existing.source : '',
@@ -251,7 +246,10 @@ const displayDialogue = async(editor, strings, existing) => {
 
     const saved = await session;
 
-    if (alive) {
+    // Closing the dialogue has already destroyed the modal (removeOnClose), and core fires
+    // ModalEvents.destroyed only after removing the root, so a listener on it never runs.
+    // Whether the root is still in the document is the reliable test.
+    if (modal.getRoot()[0].isConnected) {
         modal.destroy();
     }
     if (!saved) {

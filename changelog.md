@@ -3,14 +3,29 @@
 All notable changes to `tiny_sheetmusic` are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-24
+
+### Fixed
+
+- `amd/src/ui.js`: the `alive` flag set by a `ModalEvents.destroyed` listener on the modal root
+  never changed, because core's `destroy()` removes the root (unbinding its handlers) before it
+  triggers the event, so a dialogue closed by the author was destroyed twice. The listener is
+  gone; the dialogue is destroyed only while `modal.getRoot()[0].isConnected`.
+
+### Changed
+
+- README: minimum `local_sheetmusic` corrected to 0.3.0 (2026102400), matching `version.php`.
+- `.gitattributes` export-ignores `package.json` and `package-lock.json` (test-only Node files).
+
 ## [0.2.0] - 2026-10-24
 
 ### Added
 
-- Dialogue controls for staff size and play button (template `editorbody`, regions `scale` and
-  `play`). The choices are written as `sheetmusic-scale-{s,m,l}`, `sheetmusic-play` and
-  `sheetmusic-noplay` after the format token (`markup.buildScoreHtml()`) and read back by
-  `markup.optionsOf()`. The play control appears only when `display::playback_overridable()`.
+- Dialogue controls for staff size (issue #2) and play button (issue #1), both requested by
+  mattgig (Matthias Giger) (template `editorbody`, regions `scale` and `play`). The choices are
+  written as `sheetmusic-scale-{s,m,l}`, `sheetmusic-play` and `sheetmusic-noplay` after the
+  format token (`markup.buildScoreHtml()`) and read back by `markup.optionsOf()`. The play control
+  appears only when `display::playback_overridable()`.
 - Plugin configuration `defaultscale`, `playbackdefault` and `playbackoverridable`.
 - The preview follows the staff-size choice through `local_sheetmusic/editor`'s `EVENT_DISPLAY`.
 
